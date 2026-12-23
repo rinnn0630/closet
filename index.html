@@ -116,6 +116,7 @@ main h3{font-size:19px;margin:22px 4px 8px}
 </style>
 <div id="app" inert>
   <header><h2 id="ttl"></h2>
+    <button class="ic" id="palette" data-a="findcolor" aria-label="用顏色找衣服"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.600 0 2-1 1.600-2.200-.5-1.500.4-2.800 2-2.800H18a3 3 0 0 0 3-3c0-5.500-4-10-9-10z"/><circle cx="7.500" cy="11" r=".8"/><circle cx="11" cy="7.300" r=".8"/><circle cx="15.800" cy="8.600" r=".8"/></svg></button>
     <button class="ic" data-a="settings" aria-label="設定與備份"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
     <button class="ic add" id="plus" aria-label="新增"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
   </header>
@@ -143,6 +144,9 @@ label.f{display:block;font-size:14px;color:var(--mut);margin-top:12px}
 .pick button[aria-pressed=true]{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
 .pick img{width:100%;height:100%;object-fit:contain}
 .lk{display:grid;place-items:center;text-decoration:none;color:var(--ink)}.lk.main{color:var(--on)}
+.sw{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.sw button{display:flex;align-items:center;gap:7px;min-height:42px;padding:0 12px 0 9px;border:1px solid var(--line);border-radius:21px;background:var(--card);font-size:14px}.sw [aria-pressed=true]{border-color:var(--ac);box-shadow:0 0 0 1.5px var(--ac);font-weight:700}
+.sw i,.on i{width:22px;height:22px;border-radius:50%;border:1px solid #9fb4c7;flex:none}.own{display:flex;gap:8px;align-items:flex-end;margin-top:10px}.own button{min-height:46px;flex:none}
+.on{display:flex;align-items:center;justify-content:space-between;font-size:14px;padding:0 4px 4px}.on span{display:flex;align-items:center;gap:7px;font-weight:500}.on button{min-height:40px;text-decoration:underline;color:var(--ac)}
 .cr{display:flex;align-items:center;border-bottom:1px solid var(--line)}.cr>button:first-child{flex:1;text-align:left;min-height:54px}.cr b,.cr small{display:block;font-weight:500}.cr small{font-size:13px;color:var(--mut)}.cr .ic:disabled{opacity:.25}
 .stack{display:flex;flex-direction:column;gap:8px}
 #prev{height:26vh;margin:0 16px;width:auto;flex:none}
@@ -164,6 +168,7 @@ let cats=DEFAULT_CATS.map(c=>({...c}));
 const names=()=>cats.map(c=>c.n),place=n=>cats.find(c=>c.n===n)?.s||'none';
 const group=n=>GROUPS.find(g=>g[1].includes(place(n)))[0],inGroup=g=>names().filter(n=>group(n)===g),groups=()=>GROUPS.map(g=>g[0]).filter(g=>inGroup(g).length);
 const SLOTS=[['outer','外套（可不選）',['outer']],['top','上半身或洋裝',['top','dress']],['bot','下半身',['bot']],['shoe','鞋子',['shoe']]];
+const COLORS={白色:'#ffffff',米色:'#eadfc8',灰色:'#9aa0a6',黑色:'#222222',棕色:'#7b4f32',卡其色:'#b79b6c',紅色:'#c62f36',粉色:'#f0a9b8',橘色:'#ea8538',黃色:'#f3cf4a',綠色:'#4c8a57',淺藍色:'#93c1e6',藍色:'#2f6fc0',深藍色:'#1f3157',紫色:'#8563ad',花色:'conic-gradient(#e2574c,#f3cf4a,#4c8a57,#2f6fc0,#8563ad,#e2574c)'};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -205,10 +210,11 @@ const DEMO=[
  ['碎花洋裝','洋裝',['dress','#b9c9ae','#66785c','<g fill="#fff6e6"><circle cx="80" cy="150" r="5"/><circle cx="112" cy="140" r="5"/><circle cx="96" cy="176" r="5"/><circle cx="128" cy="184" r="5"/><circle cx="66" cy="204" r="5"/><circle cx="106" cy="214" r="5"/><circle cx="90" cy="84" r="4"/><circle cx="112" cy="94" r="4"/></g>'],1580],['米白帆布鞋','鞋子',['shoe','#f8f1e4','#9b8a74'],990],['灰色羽絨外套','厚外套',['puff','#98a3aa','#56626b'],2980],
  ['卡其A字裙','裙子',['skirt','#cbb084','#83693f'],790],['丹寧短褲','短褲',['shorts','#86a6c4','#4a6888'],590],['墨綠緞面長裙','長裙',['maxi','#48644f','#263b2c'],1090,1],
  ['灰藍針織衫','薄長袖',['long','#a3b6c4','#5d7383']],['米色寬褲','長褲',['pants','#e4d4ba','#a08a66'],1290],['黑色短靴','鞋子',['boot','#3a3331','#15100f'],2290]];
+const DEMO_COLORS=['米色','白色','深藍色','粉色','棕色','棕色','酒紅色','黑色','白色','花色','白色','灰色','卡其色','淺藍色','綠色','淺藍色','米色','黑色'];
 const PREVIEW=!!window.claude; // 只有在 Claude 預覽時放示範資料，正式網址從空衣櫥開始
 function seed(){
   if(!PREVIEW)return{items:[],outfits:[],plan:{}};
-  const items=DEMO.map(([name,cat,a,price,approx],i)=>({id:'demo'+i,name,cat,img:draw(...a),price:price??null,approx:!!approx,demo:true,t:i}));
+  const items=DEMO.map(([name,cat,a,price,approx],i)=>({id:'demo'+i,name,cat,img:draw(...a),price:price??null,approx:!!approx,colors:[DEMO_COLORS[i]],demo:true,t:i}));
   const d=i=>i==null?null:'demo'+i;
   const outfits=[[4,1,2,5],[null,6,7,17],[null,8,16,10],[null,9,null,5],[0,3,14,10],[null,15,12,5],[null,1,13,10]].map((o,i)=>({id:'demofit'+i,outer:d(o[0]),top:d(o[1]),bot:d(o[2]),shoe:d(o[3]),demo:true,t:i}));
   const n=new Date();return{items,outfits,plan:{[ymd(n)]:'demofit0',[ymd(addDay(n,1))]:'demofit1',[ymd(addDay(n,2))]:'demofit3'}};
@@ -230,16 +236,20 @@ async function write(fn){
 }
 const put=(s,o)=>write(t=>t.objectStore(s).put(o)),del=(s,id)=>write(t=>t.objectStore(s).delete(id)),meta=(k,v)=>write(t=>t.objectStore('meta').put(v,k));
 let S={items:[],outfits:[],plan:{}};
-const U={tab:'closet',group:'全部',cat:'全部',seg:'all',week:0};
+const U={tab:'closet',group:'全部',cat:'全部',color:null,seg:'all',week:0};
 const item=id=>S.items.find(x=>x.id===id),fit=id=>S.outfits.find(x=>x.id===id);
 
 /* ---------- 畫面 ---------- */
 const fitImgs=o=>['outer','top','bot','shoe'].map(k=>{const i=item(o[k]);return i?`<img class="${place(i.cat)==='dress'?'dress':k}" src="${esc(i.img)}" alt="${esc(i.name)}">`:''}).join('');
+const colorsOf=i=>Array.isArray(i.colors)?i.colors:[];
+const dot=c=>`<i style="background:${COLORS[c]||'repeating-linear-gradient(45deg,#fff 0 3px,#b9c9d8 3px 6px)'}"></i>`;
+const cleanColors=l=>[...new Set((Array.isArray(l)?l:[]).filter(c=>typeof c==='string').map(c=>c.trim().slice(0,8)).filter(Boolean))].slice(0,6);
+const colorNames=()=>[...new Set([...Object.keys(COLORS),...S.items.flatMap(colorsOf)])];
 const demoLine=()=>S.items.some(i=>i.demo)||S.outfits.some(i=>i.demo)?`<div class="demo"><span>目前的衣服、穿搭和價格都是示範資料。</span><button data-a="cleardemo">清除示範</button></div>`:'';
 function render(){
   for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-selected',b.dataset.v===U.tab);
   $('#ttl').textContent={closet:'衣櫥',fits:'穿搭',stats:'統計'}[U.tab];
-  const p=$('#plus');p.hidden=U.tab==='stats';p.style.display=p.hidden?'none':'';p.dataset.a=U.tab==='fits'?'newfit':'newitem';p.setAttribute('aria-label',U.tab==='fits'?'新增穿搭':'新增衣服');
+  const p=$('#plus');p.hidden=U.tab==='stats';p.style.display=p.hidden?'none':'';$('#palette').style.display=U.tab==='closet'?'':'none';p.dataset.a=U.tab==='fits'?'newfit':'newitem';p.setAttribute('aria-label',U.tab==='fits'?'新增穿搭':'新增衣服');
   $('#view').innerHTML={closet,fits,stats}[U.tab]();
 }
 let tipOff=false;
@@ -247,11 +257,12 @@ const tip=()=>PREVIEW||tipOff||navigator.standalone||matchMedia('(display-mode:s
 function closet(){
   if(!groups().includes(U.group))U.group='全部';
   const sub=U.group==='全部'?[]:inGroup(U.group);if(!sub.includes(U.cat))U.cat='全部';
-  const l=S.items.filter(i=>U.group==='全部'||(U.cat==='全部'?sub.includes(i.cat):i.cat===U.cat));
+  const l=S.items.filter(i=>U.group==='全部'||(U.cat==='全部'?sub.includes(i.cat):i.cat===U.cat)).filter(i=>U.color==null||(U.color===''?!colorsOf(i).length:colorsOf(i).includes(U.color)));
   return tip()+`<div class="seg">${['全部',...groups()].map(g=>`<button data-a="group" data-v="${g}" aria-pressed="${g===U.group}">${g}</button>`).join('')}</div>`+
   (sub.length>1?`<div class="chips">${['全部',...sub].map(c=>`<button data-a="cat" data-v="${esc(c)}" aria-pressed="${c===U.cat}">${esc(c)}</button>`).join('')}<button data-a="cats">編輯分類</button></div>`:'')+
+  (U.color!=null?`<div class="on"><span>${U.color?dot(U.color)+esc(U.color):'還沒填顏色'}，${l.length} 件</span><button data-a="color">清除顏色篩選</button></div>`:'')+
   (l.length?`<div class="grid">${l.map(i=>`<button class="item" data-a="edit" data-v="${esc(i.id)}"><span class="ph"><img src="${esc(i.img)}" alt="" loading="lazy"></span><strong>${esc(i.name)}</strong><small>${esc(i.cat)}</small></button>`).join('')}</div>`
-  :`<div class="empty"><p>${U.group==='全部'?'衣櫥還是空的':'這個分類還沒有衣服'}</p><button class="main" data-a="newitem">新增衣服</button></div>`)+demoLine();
+  :`<div class="empty"><p>${U.color!=null?'找不到這個顏色的衣服':U.group==='全部'?'衣櫥還是空的':'這個分類還沒有衣服'}</p><button class="main" data-a="newitem">新增衣服</button></div>`)+demoLine();
 }
 function fits(){
   const seg=`<div class="seg">${[['all','全部穿搭'],['plan','每日計畫']].map(([v,t])=>`<button data-a="seg" data-v="${v}" aria-pressed="${v===U.seg}">${t}</button>`).join('')}</div>`;
@@ -282,13 +293,15 @@ let tt;function toast(m,undo){const t=$('#toast');(dlg.open?dlg:document.body).a
 
 let E=null; // 編輯中的衣服
 function itemForm(i){
-  E=i?{...i}:{id:uid(),name:'',cat:names().includes(U.cat)?U.cat:U.group!=='全部'&&inGroup(U.group).length===1?inGroup(U.group)[0]:'',img:'',price:null,approx:false,t:Date.now(),isNew:true};E.src=null;
+  E=i?{...i}:{id:uid(),name:'',cat:names().includes(U.cat)?U.cat:U.group!=='全部'&&inGroup(U.group).length===1?inGroup(U.group)[0]:'',img:'',price:null,approx:false,t:Date.now(),isNew:true};E.src=null;E.colors=[...colorsOf(E)];
   show(i?'編輯衣服':'新增衣服',`<div class="db"><button class="big" data-a="photo" id="pv"></button><div id="cut"></div>
   <label class="f">名稱<input id="f-name" maxlength="30" value="${esc(E.name)}" placeholder="例如：白色襯衫"></label>
   <label class="f">分類<select id="f-cat"><option value="">選擇分類</option>${opts(E.cat)}</select></label>
+  <div class="f" style="margin-top:12px;font-size:14px;color:var(--mut)">顏色（可選多個）</div><div class="sw" id="sw"></div><div class="own"><label class="f" style="margin:0;flex:1">其他顏色<input id="f-color" maxlength="8" placeholder="例如：酒紅色"></label><button class="ghost" data-a="addcolor">加入</button></div>
   ${i?'<p class="note">價格請到「統計」頁修改。</p>':'<label class="f">價格（不知道就留空）<input id="f-price" inputmode="numeric" placeholder="NT$"></label><label class="ck"><input type="checkbox" id="f-approx">這是約價，不是實付價</label>'}</div>`,
-  `${i?'<button class="ghost" data-a="delitem">刪除</button>':''}<button class="main" data-a="saveitem">儲存</button>`);pv();
+  `${i?'<button class="ghost" data-a="delitem">刪除</button>':''}<button class="main" data-a="saveitem">儲存</button>`);pv();swatches();
 }
+function swatches(){$('#sw').innerHTML=[...new Set([...colorNames(),...E.colors])].map(c=>`<button data-a="pickcolor" data-v="${esc(c)}" aria-pressed="${E.colors.includes(c)}">${dot(c)}${esc(c)}</button>`).join('')}
 function pv(msg){$('#pv').innerHTML=E.img?`<img src="${esc(E.img)}" alt="衣服照片，點一下更換">`:'<span>點這裡選照片<br><small>正面平拍、單色背景的效果最好</small></span>';
   $('#cut').innerHTML=E.src?`<label class="f">去背強度（衣服被吃掉就調低，背景沒清乾淨就調高）<input type="range" id="tol" min="0" max="120" value="${E.tol}"></label><p class="note">${esc(msg||'')}</p>`:''}
 /* 去背：從照片四邊往內，清掉和背景相近的顏色 */
@@ -365,7 +378,7 @@ const bkmsg=t=>{const m=$('#bkmsg');if(m)m.textContent=t};
 $('#bak').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const j=JSON.parse(await f.text());if(j.app!=='my-wardrobe'||!Array.isArray(j.items))throw 0;
-    const it=j.items.filter(i=>i&&typeof i.id==='string'&&typeof i.cat==='string'&&i.cat.trim()&&/^data:image\//.test(i.img)).map(i=>({id:i.id,name:String(i.name||i.cat).slice(0,30),cat:i.cat.trim().slice(0,8),img:i.img,price:typeof i.price==='number'&&i.price>=0?i.price:null,approx:!!i.approx,demo:!!i.demo,t:+i.t||0}));
+    const it=j.items.filter(i=>i&&typeof i.id==='string'&&typeof i.cat==='string'&&i.cat.trim()&&/^data:image\//.test(i.img)).map(i=>({id:i.id,name:String(i.name||i.cat).slice(0,30),cat:i.cat.trim().slice(0,8),img:i.img,price:typeof i.price==='number'&&i.price>=0?i.price:null,approx:!!i.approx,colors:cleanColors(i.colors),demo:!!i.demo,t:+i.t||0}));
     const id=v=>typeof v==='string'?v:null,of=(j.outfits||[]).filter(o=>o&&typeof o.id==='string').map(o=>({id:o.id,outer:id(o.outer),top:id(o.top),bot:id(o.bot),shoe:id(o.shoe),demo:!!o.demo,t:+o.t||0}));
     const mg=(a,b)=>{const m=new Map(a.map(x=>[x.id,x]));b.forEach(x=>m.set(x.id,x));return[...m.values()]};
     const plan={...S.plan};for(const[k,v]of Object.entries(j.plan||{}))if(/^\d{4}-\d\d-\d\d$/.test(k)&&typeof v==='string')plan[k]=v;
@@ -391,10 +404,15 @@ const A={
   tipoff(){tipOff=true;render()},close(){dlg.close()},newitem(){itemForm()},edit(v){itemForm(item(v))},photo(){$('#photo').click()},
   async saveitem(){
     const cat=$('#f-cat').value;if(!E.img)return toast('請先選照片');if(!cat)return toast('請選分類');
-    const o={id:E.id,name:$('#f-name').value.trim()||cat,cat,img:E.img,price:E.price,approx:E.approx,t:E.t};
+    const o={id:E.id,name:$('#f-name').value.trim()||cat,cat,img:E.img,price:E.price,approx:E.approx,colors:cleanColors([...E.colors,$('#f-color').value]),t:E.t};
     if(E.isNew){o.price=num($('#f-price').value);o.approx=o.price!=null&&$('#f-approx').checked}else if(E.demo)o.demo=true;
     if(!await put('items',o)&&idb)return;const k=S.items.findIndex(i=>i.id===o.id);k<0?S.items.unshift(o):S.items[k]=o;dlg.close();render();toast('已儲存')},
   delitem(){const o=item(E.id);S.items=S.items.filter(i=>i!==o);del('items',o.id);dlg.close();render();toast('已刪除',()=>{S.items.push(o);S.items.sort(order);put('items',o);render()})},
+  pickcolor(v){E.colors=E.colors.includes(v)?E.colors.filter(c=>c!==v):[...E.colors,v];swatches()},
+  addcolor(){const f=$('#f-color'),v=f.value.trim();if(!v)return toast('請輸入顏色');E.colors=cleanColors([...E.colors,v]);f.value='';swatches()},
+  findcolor(){const n=c=>S.items.filter(i=>colorsOf(i).includes(c)).length,l=colorNames().map(c=>[c,n(c)]).filter(x=>x[1]),no=S.items.filter(i=>!colorsOf(i).length).length;
+    show('用顏色找衣服',`<div class="db"><div class="sw">${l.map(([c,k])=>`<button data-a="color" data-v="${esc(c)}" aria-pressed="${U.color===c}">${dot(c)}${esc(c)} ${k}</button>`).join('')}${no?`<button data-a="color" data-v="" aria-pressed="${U.color===''}">還沒填顏色 ${no}</button>`:''}</div>${l.length?'':'<p class="note">還沒有衣服填過顏色。點衣服就可以編輯顏色。</p>'}</div>`,U.color!=null?'<button class="ghost" style="flex:1" data-a="color">顯示所有顏色</button>':'')},
+  color(v){U.color=v??null;if(dlg.open)dlg.close();render();scrollTo(0,0)},
   newfit(){fitForm()},editfit(v){fitForm(fit(v))},pick(v,b){const k=b.dataset.k;D[k]=D[k]===v?null:v;fitPaint()},
   async savefit(){const o={id:D.id,outer:D.outer,top:D.top,bot:D.bot,shoe:D.shoe,t:D.t};if(!await put('outfits',o)&&idb)return;const k=S.outfits.findIndex(i=>i.id===o.id);k<0?S.outfits.unshift(o):S.outfits[k]=o;dlg.close();render();toast('已儲存')},
   fit(v){show('這套穿搭',`<div class="db"><div class="fit" style="height:50vh">${fitImgs(fit(v))}</div><label class="f">排到哪一天<input type="date" id="f-date" value="${ymd(new Date())}"></label></div>`,`<button class="ghost" data-a="delfit" data-v="${esc(v)}">刪除</button><button class="ghost" data-a="editfit" data-v="${esc(v)}">編輯</button><button class="main" data-a="setdate" data-v="${esc(v)}">排進計畫</button>`)},
