@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" class="shut">
 <head>
 <meta charset="utf-8">
 <title>我的電子衣櫥</title>
@@ -13,8 +13,9 @@
 /* 固定藍色系，不跟隨深淺色模式 */
 :root{color-scheme:light;--wall:#d3e5f3;--wall2:#bcd6ea;--floor:#6d93b8;--bg:#f3f8fc;--card:#fff;--pic:#e4eff8;--ink:#1b3350;--mut:#4c6781;--ac:#2c669f;--on:#fff;--line:#cddeec;--head:"Noto Serif TC",serif;--hw:600;--r:12px}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans TC","PingFang TC",sans-serif;overflow:hidden}
+html,body{margin:0;min-height:100%}
+html.shut,html:has(dialog[open]){overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans TC","PingFang TC",sans-serif;overflow-x:clip}
 button,input,select{font:inherit;color:inherit}
 button{background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
@@ -66,14 +67,14 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-family:var(--head);font-weight:var(--hw);line-
 </section>
 
 <style>
-#app{height:100%;max-width:660px;margin:0 auto;display:flex;flex-direction:column}
-header{display:flex;align-items:center;gap:8px;padding:6px 12px;flex:none}
+#app{max-width:660px;margin:0 auto}
+header{display:flex;align-items:center;gap:8px;padding:6px 12px;position:sticky;top:0;z-index:5;background:var(--bg)}
 header h2{flex:1;font-size:23px}
 .ic{width:44px;height:44px;display:grid;place-items:center;border-radius:50%}
 .ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .ic.add{background:var(--ac);color:var(--on)}
-main{flex:1;overflow-y:auto;padding:0 10px 16px;-webkit-overflow-scrolling:touch}
-nav{flex:none;display:flex;border-top:1px solid var(--line);background:var(--card);padding-bottom:env(safe-area-inset-bottom,0)}
+main{padding:0 10px calc(76px + env(safe-area-inset-bottom,0px))}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;border-top:1px solid var(--line);background:var(--card);padding-bottom:env(safe-area-inset-bottom,0)}
 nav button{flex:1;min-height:52px;font-size:15px;color:var(--mut);border-top:3px solid transparent}
 nav button[aria-selected=true]{color:var(--ink);font-weight:700;border-color:var(--ac)}
 .chips{display:flex;gap:6px;overflow-x:auto;margin:0 -10px;padding:2px 10px 8px;scrollbar-width:none}
@@ -123,11 +124,11 @@ main h3{font-size:19px;margin:22px 4px 8px}
 </div>
 
 <style>
-dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:560px;max-height:92vh;background:var(--bg);color:var(--ink);border-radius:16px 16px 0 0;overflow:hidden}
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:560px;max-height:92vh;max-height:92dvh;background:var(--bg);color:var(--ink);border-radius:16px 16px 0 0;overflow:hidden}
 dialog[open]{display:flex;flex-direction:column}
 dialog::backdrop{background:rgba(12,32,56,.5)}
 .dh{display:flex;align-items:center;padding:8px 8px 4px 16px;flex:none}.dh h2{flex:1;font-size:20px}
-.db{overflow-y:auto;padding:4px 16px 14px}
+.db{overflow-y:auto;overscroll-behavior:contain;padding:4px 16px 14px}
 .df{display:flex;gap:8px;padding:10px 16px 14px;border-top:1px solid var(--line);flex:none}.df .main{flex:1}
 label.f{display:block;font-size:14px;color:var(--mut);margin-top:12px}
 .f input,.f select{display:block;width:100%;min-height:46px;margin-top:4px;padding:0 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);color:var(--ink);font-size:16px}
@@ -379,8 +380,8 @@ $('#bak').onchange=async e=>{
 
 /* ---------- 操作 ---------- */
 const A={
-  open(){const s=$('#scene');if(s.classList.contains('open'))return;s.classList.add('open');$('#hint').textContent='';setTimeout(()=>{s.classList.add('gone');$('#app').inert=false},matchMedia('(prefers-reduced-motion:reduce)').matches?250:1500)},
-  tab(v){U.tab=v;render();$('#view').scrollTop=0},group(v){U.group=v;U.cat='全部';render()},cat(v){U.cat=v;const x=$('.chips').scrollLeft;render();$('.chips').scrollLeft=x},seg(v){U.seg=v;U.week=0;render()},wk(v){U.week+=+v;render()},
+  open(){const s=$('#scene');if(s.classList.contains('open'))return;s.classList.add('open');$('#hint').textContent='';setTimeout(()=>{s.classList.add('gone');document.documentElement.classList.remove('shut');$('#app').inert=false},matchMedia('(prefers-reduced-motion:reduce)').matches?250:1500)},
+  tab(v){U.tab=v;render();scrollTo(0,0)},group(v){U.group=v;U.cat='全部';render();scrollTo(0,0)},cat(v){U.cat=v;const x=$('.chips').scrollLeft;render();$('.chips').scrollLeft=x},seg(v){U.seg=v;U.week=0;render()},wk(v){U.week+=+v;render()},
   cats(){catList()},catedit(v){catForm(v)},
   async catmove(v,b){const l=cats.slice(),i=+v,k=i+ +b.dataset.d;if(!l[k])return;[l[i],l[k]]=[l[k],l[i]];if(await saveCats(l))catList()},
   async catsave(v){const n=$('#c-name').value.trim(),s=$('#c-place').value;if(!n)return toast('請填分類名稱');if(n==='全部'||(n!==v&&names().includes(n)))return toast('已經有這個名稱了');
@@ -403,7 +404,7 @@ const A={
   price(v){const i=item(v);show('價格',`<div class="db"><p>${esc(i.name)}</p><label class="f">價格（不知道就留空）<input id="p-price" inputmode="numeric" placeholder="NT$" value="${i.price??''}"></label><label class="ck"><input type="checkbox" id="p-approx" ${i.approx?'checked':''}>這是約價，不是實付價</label></div>`,`<button class="main" data-a="saveprice" data-v="${esc(v)}">儲存</button>`)},
   async saveprice(v){const i=item(v),o={...i,price:num($('#p-price').value)};o.approx=o.price!=null&&$('#p-approx').checked;if(!await put('items',o)&&idb)return;Object.assign(i,o);dlg.close();render()},
   settings(){show('設定與備份',`<div class="db stack"><p class="note">${idb?'資料存在這台裝置的瀏覽器裡。換手機或清除瀏覽器資料前，請先匯出備份，可以存到 Google 雲端硬碟。':'這個瀏覽器目前不能儲存資料，關掉頁面後會消失。請先匯出備份。'}</p><button class="main" data-a="backup">匯出備份</button><button class="ghost" data-a="restore">從備份匯入</button><button class="ghost" data-a="cats">編輯分類</button><button class="ghost" data-a="shut" style="margin-top:10px">關上衣櫥門</button></div>`)},
-  shut(){dlg.close();$('#app').inert=true;paintDoor();$('#hint').textContent='點一下衣櫥門打開';$('#scene').classList.remove('gone','open')},
+  shut(){dlg.close();$('#app').inert=true;document.documentElement.classList.add('shut');paintDoor();$('#hint').textContent='點一下衣櫥門打開';$('#scene').classList.remove('gone','open')},
   backup,
   async bkshare(){try{await navigator.share({files:[B.f]});bkmsg('已交給你選的 App。請到那裡確認檔案有存好。')}catch(e){if(e?.name!=='AbortError')bkmsg(`這支手機不能用分享（${e?.name||'未知錯誤'}），請改按「下載到手機」。`)}},
   async bksave(){bkmsg('正在準備檔案…');try{const d=await claude.use('downloads');if(!d)return bkmsg('預覽版在這裡不能下載，請在正式網址匯出。');await d.save({filename:B.name,data:B.txt});bkmsg('已匯出')}catch(e){bkmsg(`沒有匯出（${e?.code||e?.name||'未知錯誤'}），請再試一次，或在正式網址匯出。`)}},
