@@ -83,7 +83,8 @@ nav button[aria-selected=true]{color:var(--ink);font-weight:700;border-color:var
 .chips [aria-pressed=true]{background:var(--ac);color:var(--on);border-color:var(--ac)}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 .item,.fit{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;text-align:center;display:block;width:100%}
-.item .ph{display:block;aspect-ratio:1/.78;background:var(--pic);padding:6px}
+.dots{position:absolute;top:5px;right:5px;display:flex;gap:3px;align-items:center}.dots i{width:13px;height:13px;border-radius:50%;border:1.5px solid #fff;box-shadow:0 0 0 1px #7f97ad}.dots em{font:500 12px/1 inherit;font-style:normal}
+.item .ph{position:relative;display:block;aspect-ratio:1/.78;background:var(--pic);padding:6px}
 .item img{width:100%;height:100%;object-fit:contain;display:block}
 .item strong,.item small{display:block;padding:0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item strong{font-size:13px;font-weight:500;line-height:1.3;padding-top:4px}
@@ -249,6 +250,7 @@ const fitImgs=o=>['outer','top','bot','shoe'].map(k=>{const i=item(o[k]);return 
 const colorsOf=i=>Array.isArray(i.colors)?i.colors:[];
 const dot=n=>{const v=okColor(palette.find(c=>c.n===n)?.v);return`<i style="background:${v==='multi'?'conic-gradient(#e2574c,#f3cf4a,#4c8a57,#2f6fc0,#8563ad,#e2574c)':v||'repeating-linear-gradient(45deg,#fff 0 3px,#b9c9d8 3px 6px)'}"></i>`};
 const cleanColors=l=>[...new Set((Array.isArray(l)?l:[]).filter(c=>typeof c==='string').map(c=>c.trim().slice(0,8)).filter(Boolean))].slice(0,6);
+const dots=i=>{const l=colorsOf(i);return l.length?`<span class="dots" role="img" aria-label="顏色：${esc(l.join('、'))}">${l.slice(0,4).map(dot).join('')}${l.length>4?`<em>+${l.length-4}</em>`:''}</span>`:''};
 const colorNames=()=>palette.map(c=>c.n),colorCount=n=>S.items.filter(i=>colorsOf(i).includes(n)).length;
 // 衣服上有、選項裡沒有的顏色（自己輸入的）補進選項
 const ensureColors=()=>{for(const n of new Set(S.items.flatMap(colorsOf)))if(!palette.some(c=>c.n===n))palette.push({n,v:DEFAULT_COLORS.find(c=>c.n===n)?.v||''})};
@@ -271,7 +273,7 @@ function closet(){
   return tip()+`<div class="seg">${['全部',...groups()].map(g=>`<button data-a="group" data-v="${g}" aria-pressed="${g===U.group}">${g}</button>`).join('')}</div>`+
   (sub.length>1?`<div class="chips">${['全部',...sub].map(c=>`<button data-a="cat" data-v="${esc(c)}" aria-pressed="${c===U.cat}">${esc(c)}</button>`).join('')}<button data-a="cats">編輯分類</button></div>`:'')+
   (U.color!=null?`<div class="on"><span>${U.color?dot(U.color)+esc(U.color):'還沒填顏色'}</span><button data-a="color">清除顏色篩選</button></div>`:'')+
-  (l.length?`<div class="grid">${l.map(i=>`<button class="item" data-a="edit" data-v="${esc(i.id)}"><span class="ph"><img src="${esc(i.img)}" alt="" loading="lazy"></span><strong>${esc(i.name)}</strong><small>${esc(i.cat)}</small></button>`).join('')}</div>`
+  (l.length?`<div class="grid">${l.map(i=>`<button class="item" data-a="edit" data-v="${esc(i.id)}"><span class="ph"><img src="${esc(i.img)}" alt="" loading="lazy">${dots(i)}</span><strong>${esc(i.name)}</strong><small>${esc(i.cat)}</small></button>`).join('')}</div>`
   :`<div class="empty"><p>${U.color!=null?'找不到這個顏色的衣服':U.group==='全部'?'衣櫥還是空的':'這個分類還沒有衣服'}</p><button class="main" data-a="newitem">新增衣服</button></div>`)+demoLine();
 }
 function fits(){
@@ -438,7 +440,7 @@ const A={
     if(await saveCats(v?cats.map(c=>c.n===v?{n,s}:c):[...cats,{n,s}],v,n)){catList();toast('已儲存')}},
   async catdel(v){const old=cats,to=$('#c-to')?.value;if(!await saveCats(cats.filter(c=>c.n!==v),v,to))return;catList();
     to?toast(`已刪除，衣服移到「${to}」`):toast('已刪除',async()=>{await saveCats(old);if(dlg.open&&$('.cr'))catList()})},
-  tipoff(){tipOff=true;render()},close(){if(stash){const st=stash;stash=null;itemForm(st.E.isNew?null:item(st.E.id),st)}else dlg.close()},newitem(){itemForm()},edit(v){itemForm(item(v))},photo(){$('#photo').click()},
+  tipoff(){tipOff=true;meta('tipoff',true);render()},close(){if(stash){const st=stash;stash=null;itemForm(st.E.isNew?null:item(st.E.id),st)}else dlg.close()},newitem(){itemForm()},edit(v){itemForm(item(v))},photo(){$('#photo').click()},
   async saveitem(){
     const cat=$('#f-cat').value;if(!E.img)return toast('請先選照片');if(!cat)return toast('請選分類');
     const o={id:E.id,name:$('#f-name').value.trim()||cat,cat,img:E.img,price:E.price,approx:E.approx,colors:cleanColors([...E.colors,$('#f-color').value]),t:E.t};
@@ -478,9 +480,9 @@ document.addEventListener('change',e=>{if(e.target.id==='tol'){E.tol=+e.target.v
   S=seed();paintDoor();render();
   try{
     idb=await openDB();const t=idb.transaction(['items','outfits','meta']),m=t.objectStore('meta');
-    const [i,o,p,ct,co,sd]=await Promise.all([req(t.objectStore('items').getAll()),req(t.objectStore('outfits').getAll()),req(m.get('plan')),req(m.get('cats')),req(m.get('colors')),req(m.get('seeded'))]);
+    const [i,o,p,ct,co,tf,sd]=await Promise.all([req(t.objectStore('items').getAll()),req(t.objectStore('outfits').getAll()),req(m.get('plan')),req(m.get('cats')),req(m.get('colors')),req(m.get('tipoff')),req(m.get('seeded'))]);
     if(Array.isArray(ct)&&ct.length)cats=ct;
-    if(Array.isArray(co))palette=co;
+    if(Array.isArray(co))palette=co;tipOff=!!tf;
     if(sd)S={items:i.sort(order),outfits:o.sort(order),plan:p||{}};
     else await write(t=>{S.items.forEach(x=>t.objectStore('items').put(x));S.outfits.forEach(x=>t.objectStore('outfits').put(x));t.objectStore('meta').put(S.plan,'plan');t.objectStore('meta').put(true,'seeded')});
     navigator.storage?.persist?.().catch(()=>{});
