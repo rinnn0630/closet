@@ -106,9 +106,9 @@ nav button[aria-selected=true]{color:var(--ink);font-weight:700;border-color:var
 .sum p{font-size:14px}
 main h3{font-size:19px;margin:22px 4px 8px}
 .cat{display:grid;grid-template-columns:4.2em 3em minmax(0,1fr) 6.6em;align-items:center;gap:6px;padding:5px 4px;font-size:15px}
-.cat span:nth-child(2){color:var(--mut)}
+.cat span:first-child{overflow-wrap:anywhere;line-height:1.25}.cat span:nth-child(2){color:var(--mut)}
 .cat span:last-child,.row b{text-align:right;font-variant-numeric:tabular-nums}
-.bar{height:12px;background:var(--line);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac)}
+.gp{font-weight:700;border-top:1px solid var(--line);margin-top:8px;padding-top:10px}.gp span:nth-child(2){color:var(--ink)}.bar{height:12px;background:var(--line);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac)}
 .row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
 .row img{width:44px;height:48px;object-fit:contain;background:var(--pic);border-radius:4px;padding:3px}
 .row small{display:block;color:var(--mut);font-size:13px}
@@ -141,6 +141,7 @@ label.f{display:block;font-size:14px;color:var(--mut);margin-top:12px}
 .pick button{flex:none;width:76px;height:84px;background:var(--pic);border:2px solid transparent;border-radius:var(--r);padding:5px}
 .pick button[aria-pressed=true]{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
 .pick img{width:100%;height:100%;object-fit:contain}
+.cr{display:flex;align-items:center;border-bottom:1px solid var(--line)}.cr>button:first-child{flex:1;text-align:left;min-height:54px}.cr b,.cr small{display:block;font-weight:500}.cr small{font-size:13px;color:var(--mut)}.cr .ic:disabled{opacity:.25}
 .stack{display:flex;flex-direction:column;gap:8px}
 #prev{height:26vh;margin:0 16px;width:auto;flex:none}
 #toast{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:4px 16px;border-radius:24px;display:flex;gap:14px;align-items:center;min-height:44px;z-index:30;font-size:15px;width:max-content;max-width:92vw}
@@ -152,8 +153,15 @@ label.f{display:block;font-size:14px;color:var(--mut);margin-top:12px}
 
 <script>
 {
-const CATS=['吊帶','薄外套','外套','厚外套','厚長袖','薄長袖','短袖','裙子','長裙','洋裝','短褲','短裙','長褲','鞋子'];
-const SLOTS=[['outer','外套（可不選）',['薄外套','外套','厚外套']],['top','上衣或洋裝',['吊帶','短袖','薄長袖','厚長袖','洋裝']],['bot','下衣',['裙子','長裙','短裙','短褲','長褲']],['shoe','鞋子',['鞋子']]];
+// 分類可由使用者編輯：n 名稱，s 穿搭位置
+const PLACES={outer:'上半身：外套',top:'上半身：上衣',bot:'下半身：褲子、裙子',dress:'洋裝（不配下半身）',shoe:'鞋子',none:'其他（不放進穿搭）'};
+// 大分類由穿搭位置決定
+const GROUPS=[['上半身',['outer','top']],['下半身',['bot']],['洋裝',['dress']],['鞋子',['shoe']],['其他',['none']]];
+const DEFAULT_CATS=[['吊帶','top'],['薄外套','outer'],['外套','outer'],['厚外套','outer'],['厚長袖','top'],['薄長袖','top'],['短袖','top'],['裙子','bot'],['長裙','bot'],['洋裝','dress'],['短褲','bot'],['短裙','bot'],['長褲','bot'],['鞋子','shoe']].map(([n,s])=>({n,s}));
+let cats=DEFAULT_CATS.map(c=>({...c}));
+const names=()=>cats.map(c=>c.n),place=n=>cats.find(c=>c.n===n)?.s||'none';
+const group=n=>GROUPS.find(g=>g[1].includes(place(n)))[0],inGroup=g=>names().filter(n=>group(n)===g),groups=()=>GROUPS.map(g=>g[0]).filter(g=>inGroup(g).length);
+const SLOTS=[['outer','外套（可不選）',['outer']],['top','上半身或洋裝',['top','dress']],['bot','下半身',['bot']],['shoe','鞋子',['shoe']]];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -220,11 +228,11 @@ async function write(fn){
 }
 const put=(s,o)=>write(t=>t.objectStore(s).put(o)),del=(s,id)=>write(t=>t.objectStore(s).delete(id)),meta=(k,v)=>write(t=>t.objectStore('meta').put(v,k));
 let S={items:[],outfits:[],plan:{}};
-const U={tab:'closet',cat:'全部',seg:'all',week:0};
+const U={tab:'closet',group:'全部',cat:'全部',seg:'all',week:0};
 const item=id=>S.items.find(x=>x.id===id),fit=id=>S.outfits.find(x=>x.id===id);
 
 /* ---------- 畫面 ---------- */
-const fitImgs=o=>['outer','top','bot','shoe'].map(k=>{const i=item(o[k]);return i?`<img class="${i.cat==='洋裝'?'dress':k}" src="${esc(i.img)}" alt="${esc(i.name)}">`:''}).join('');
+const fitImgs=o=>['outer','top','bot','shoe'].map(k=>{const i=item(o[k]);return i?`<img class="${place(i.cat)==='dress'?'dress':k}" src="${esc(i.img)}" alt="${esc(i.name)}">`:''}).join('');
 const demoLine=()=>S.items.some(i=>i.demo)||S.outfits.some(i=>i.demo)?`<div class="demo"><span>目前的衣服、穿搭和價格都是示範資料。</span><button data-a="cleardemo">清除示範</button></div>`:'';
 function render(){
   for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-selected',b.dataset.v===U.tab);
@@ -235,10 +243,13 @@ function render(){
 let tipOff=false;
 const tip=()=>PREVIEW||tipOff||navigator.standalone||matchMedia('(display-mode:standalone)').matches||!matchMedia('(pointer:coarse)').matches?'':`<div class="tip"><p><b>先加到主畫面，再開始放衣服</b><br>${/iPhone|iPad/.test(navigator.userAgent)?'用 Safari 打開這頁，按「分享」，選「加入主畫面」。':'用 Chrome 打開這頁，按右上角選單，選「加到主畫面」。'}之後都從主畫面的圖示打開，資料比較不會被瀏覽器清掉。</p><button class="ic" data-a="tipoff" aria-label="關閉提示"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
 function closet(){
-  const l=S.items.filter(i=>U.cat==='全部'||i.cat===U.cat);
-  return tip()+`<div class="chips">${['全部',...CATS].map(c=>`<button data-a="cat" data-v="${c}" aria-pressed="${c===U.cat}">${c}</button>`).join('')}</div>`+
+  if(!groups().includes(U.group))U.group='全部';
+  const sub=U.group==='全部'?[]:inGroup(U.group);if(!sub.includes(U.cat))U.cat='全部';
+  const l=S.items.filter(i=>U.group==='全部'||(U.cat==='全部'?sub.includes(i.cat):i.cat===U.cat));
+  return tip()+`<div class="seg">${['全部',...groups()].map(g=>`<button data-a="group" data-v="${g}" aria-pressed="${g===U.group}">${g}</button>`).join('')}</div>`+
+  (sub.length>1?`<div class="chips">${['全部',...sub].map(c=>`<button data-a="cat" data-v="${esc(c)}" aria-pressed="${c===U.cat}">${esc(c)}</button>`).join('')}<button data-a="cats">編輯分類</button></div>`:'')+
   (l.length?`<div class="grid">${l.map(i=>`<button class="item" data-a="edit" data-v="${esc(i.id)}"><span class="ph"><img src="${esc(i.img)}" alt="" loading="lazy"></span><strong>${esc(i.name)}</strong><small>${esc(i.cat)}</small></button>`).join('')}</div>`
-  :`<div class="empty"><p>${U.cat==='全部'?'衣櫥還是空的':'這個分類還沒有衣服'}</p><button class="main" data-a="newitem">新增衣服</button></div>`)+demoLine();
+  :`<div class="empty"><p>${U.group==='全部'?'衣櫥還是空的':'這個分類還沒有衣服'}</p><button class="main" data-a="newitem">新增衣服</button></div>`)+demoLine();
 }
 function fits(){
   const seg=`<div class="seg">${[['all','全部穿搭'],['plan','每日計畫']].map(([v,t])=>`<button data-a="seg" data-v="${v}" aria-pressed="${v===U.seg}">${t}</button>`).join('')}</div>`;
@@ -249,29 +260,30 @@ function fits(){
 }
 function stats(){
   const has=S.items.filter(i=>i.price!=null),no=S.items.filter(i=>i.price==null),ap=has.filter(i=>i.approx).length,sum=l=>l.reduce((a,i)=>a+i.price,0);
-  const by=CATS.map(c=>{const l=S.items.filter(i=>i.cat===c),h=l.filter(i=>i.price!=null);return{c,n:l.length,h:h.length,s:sum(h),a:h.some(i=>i.approx)}}),mx=Math.max(1,...by.map(b=>b.s));
+  const by=names().map(c=>{const l=S.items.filter(i=>i.cat===c),h=l.filter(i=>i.price!=null);return{c,n:l.length,h:h.length,s:sum(h),a:h.some(i=>i.approx)}}),mx=Math.max(1,...by.map(b=>b.s));
   const row=i=>`<button class="row" data-a="price" data-v="${esc(i.id)}"><img src="${esc(i.img)}" alt=""><span>${esc(i.name)}<small>${esc(i.cat)}${i.price!=null&&i.approx?'，約價，非實付價':''}</small></span><b>${i.price==null?'填價格':(i.approx?'約 ':'')+money(i.price)}</b></button>`;
   return `<section class="sum"><p>買衣服總共花了${ap?'約':''}</p><b>${money(sum(has))}</b><p>${S.items.length} 件衣服，${has.length} 件有價格${ap?`，其中 ${ap} 件是約價，不是實付價`:''}。${no.length?`${no.length} 件沒填價格，不計入總額。`:''}</p></section>
-  <h3>每一類</h3>${by.map(b=>`<div class="cat"><span>${b.c}</span><span>${b.n} 件</span><div class="bar"><i style="width:${b.s/mx*100}%"></i></div><span>${b.h?(b.a?'約 ':'')+money(b.s):''}</span></div>`).join('')}
+  <h3>每一類</h3>${groups().map(g=>{const l=by.filter(b=>group(b.c)===g),h=l.some(b=>b.h);return`<div class="cat gp"><span>${g}</span><span>${l.reduce((a,b)=>a+b.n,0)} 件</span><i></i><span>${h?(l.some(b=>b.a)?'約 ':'')+money(l.reduce((a,b)=>a+b.s,0)):''}</span></div>`+(l.length<2&&l[0].c===g?'':l.map(b=>`<div class="cat"><span>${esc(b.c)}</span><span>${b.n} 件</span><div class="bar"><i style="width:${b.s/mx*100}%"></i></div><span>${b.h?(b.a?'約 ':'')+money(b.s):''}</span></div>`).join(''))}).join('')}
   <h3>價格由高到低</h3>${has.sort((a,b)=>b.price-a.price).map(row).join('')||'<p class="note">還沒有填價格的衣服。</p>'}
   ${no.length?`<h3>沒填價格</h3>${no.map(row).join('')}`:''}`+demoLine();
 }
 function paintDoor(){
-  const im=i=>`<img src="${esc(i.img)}" alt="">`,up=S.items.filter(i=>/外套|袖|吊帶|洋裝/.test(i.cat)).slice(0,5),sh=S.items.filter(i=>i.cat==='鞋子').slice(0,3);
+  const im=i=>`<img src="${esc(i.img)}" alt="">`,up=S.items.filter(i=>['outer','top','dress'].includes(place(i.cat))).slice(0,5),sh=S.items.filter(i=>place(i.cat)==='shoe').slice(0,3);
   $('#in .hang').innerHTML=up.map(i=>`<span>${im(i)}</span>`).join('');$('#in .shelf').innerHTML=sh.map(im).join('');
 }
 
 /* ---------- 對話框 ---------- */
 const dlg=$('#dlg');
-function show(title,body,foot=''){dlg.innerHTML=`<div class="dh"><h2>${title}</h2><button class="ic" data-a="close" aria-label="關閉"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>${body}${foot?`<div class="df">${foot}</div>`:''}`;if(!dlg.open)dlg.showModal()}
-let tt;function toast(m,undo){const t=$('#toast');t.innerHTML=`<span>${esc(m)}</span>${undo?'<button>復原</button>':''}`;t.hidden=false;if(undo)t.querySelector('button').onclick=()=>{undo();t.hidden=true};clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,undo?6000:3200)}
+dlg.addEventListener('close',()=>document.body.append($('#toast')));
+function show(title,body,foot=''){document.body.append($('#toast'));dlg.innerHTML=`<div class="dh"><h2>${title}</h2><button class="ic" data-a="close" aria-label="關閉"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>${body}${foot?`<div class="df">${foot}</div>`:''}`;if(!dlg.open)dlg.showModal()}
+let tt;function toast(m,undo){const t=$('#toast');(dlg.open?dlg:document.body).append(t);t.innerHTML=`<span>${esc(m)}</span>${undo?'<button>復原</button>':''}`;t.hidden=false;if(undo)t.querySelector('button').onclick=()=>{undo();t.hidden=true};clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,undo?6000:3200)}
 
 let E=null; // 編輯中的衣服
 function itemForm(i){
-  E=i?{...i}:{id:uid(),name:'',cat:CATS.includes(U.cat)?U.cat:'',img:'',price:null,approx:false,t:Date.now(),isNew:true};E.src=null;
+  E=i?{...i}:{id:uid(),name:'',cat:names().includes(U.cat)?U.cat:U.group!=='全部'&&inGroup(U.group).length===1?inGroup(U.group)[0]:'',img:'',price:null,approx:false,t:Date.now(),isNew:true};E.src=null;
   show(i?'編輯衣服':'新增衣服',`<div class="db"><button class="big" data-a="photo" id="pv"></button><div id="cut"></div>
   <label class="f">名稱<input id="f-name" maxlength="30" value="${esc(E.name)}" placeholder="例如：白色襯衫"></label>
-  <label class="f">分類<select id="f-cat"><option value="">選擇分類</option>${CATS.map(c=>`<option ${c===E.cat?'selected':''}>${c}</option>`).join('')}</select></label>
+  <label class="f">分類<select id="f-cat"><option value="">選擇分類</option>${opts(E.cat)}</select></label>
   ${i?'<p class="note">價格請到「統計」頁修改。</p>':'<label class="f">價格（不知道就留空）<input id="f-price" inputmode="numeric" placeholder="NT$"></label><label class="ck"><input type="checkbox" id="f-approx">這是約價，不是實付價</label>'}</div>`,
   `${i?'<button class="ghost" data-a="delitem">刪除</button>':''}<button class="main" data-a="saveitem">儲存</button>`);pv();
 }
@@ -308,17 +320,34 @@ let D=null; // 編輯中的穿搭
 function fitForm(o){D=o?{...o}:{id:uid(),outer:null,top:null,bot:null,shoe:null,t:Date.now()};
   show(o?'編輯穿搭':'新增穿搭',`<div class="fit" id="prev"></div><div class="db" id="slots"></div>`,'<button class="main" data-a="savefit" id="sf">儲存</button>');fitPaint(true)}
 function fitPaint(first){
-  const dress=item(D.top)?.cat==='洋裝';if(dress)D.bot=null;
+  const dress=place(item(D.top)?.cat)==='dress';if(dress)D.bot=null;
   $('#prev').innerHTML=fitImgs(D)||'<span style="margin:auto;color:#4c6781">從下面點選衣服</span>';$('#sf').disabled=!(D.outer||D.top||D.bot||D.shoe);
-  if(first)$('#slots').innerHTML=SLOTS.map(([k,t,cs])=>{const l=S.items.filter(i=>cs.includes(i.cat));return`<div class="slot" data-k="${k}"><h3>${t}</h3><div class="pick">${l.map(i=>`<button data-a="pick" data-k="${k}" data-v="${esc(i.id)}" aria-label="${esc(i.name)}"><img src="${esc(i.img)}" alt=""></button>`).join('')||'<p class="note">衣櫥裡還沒有這類衣服</p>'}</div></div>`}).join('');
+  if(first)$('#slots').innerHTML=SLOTS.map(([k,t,cs])=>{const l=S.items.filter(i=>cs.includes(place(i.cat)));return`<div class="slot" data-k="${k}"><h3>${t}</h3><div class="pick">${l.map(i=>`<button data-a="pick" data-k="${k}" data-v="${esc(i.id)}" aria-label="${esc(i.name)}"><img src="${esc(i.img)}" alt=""></button>`).join('')||'<p class="note">衣櫥裡還沒有這類衣服</p>'}</div></div>`}).join('');
   for(const b of dlg.querySelectorAll('.pick button'))b.setAttribute('aria-pressed',D[b.dataset.k]===b.dataset.v);
   $('.slot[data-k=bot]').hidden=dress;
 }
 const choose=(date)=>show(`${+date.slice(5,7)}/${+date.slice(8)} 的穿搭`,`<div class="db"><div class="grid">${S.outfits.map(o=>`<button class="fit" style="height:190px" data-a="setday" data-d="${date}" data-v="${esc(o.id)}">${fitImgs(o)}</button>`).join('')}</div>${S.outfits.length?'':'<p class="note">先到「全部穿搭」存一套，再回來安排。</p>'}</div>`,S.plan[date]?`<button class="ghost" data-a="unday" data-v="${date}" style="flex:1">取消這天的安排</button>`:'');
 
+/* ---------- 編輯分類 ---------- */
+const opts=(sel,skip)=>groups().map(g=>`<optgroup label="${g}">${inGroup(g).filter(c=>c!==skip).map(c=>`<option ${c===sel?'selected':''}>${esc(c)}</option>`).join('')}</optgroup>`).join('');
+const cnt=n=>S.items.filter(i=>i.cat===n).length;
+const arrow=d=>`<svg viewBox="0 0 24 24"><path d="${d<0?'M6 15l6-6 6 6':'M6 9l6 6 6-6'}"/></svg>`;
+function catList(){const y=dlg.querySelector('.db')?.scrollTop||0,again=dlg.open&&$('.cr');
+  show('編輯分類',`<div class="db">${cats.map((c,i)=>`<div class="cr"><button data-a="catedit" data-v="${esc(c.n)}"><b>${esc(c.n)}</b><small>${cnt(c.n)} 件，${PLACES[c.s]}</small></button><button class="ic" data-a="catmove" data-v="${i}" data-d="-1" aria-label="${esc(c.n)} 往前移" ${i?'':'disabled'}>${arrow(-1)}</button><button class="ic" data-a="catmove" data-v="${i}" data-d="1" aria-label="${esc(c.n)} 往後移" ${i<cats.length-1?'':'disabled'}>${arrow(1)}</button></div>`).join('')}</div>`,'<button class="main" data-a="catedit" data-v="">新增分類</button>');
+  if(again)dlg.querySelector('.db').scrollTop=y}
+function catForm(n){const c=cats.find(c=>c.n===n),k=c?cnt(n):0;
+  show(c?'修改分類':'新增分類',`<div class="db"><label class="f">分類名稱（最多 8 個字）<input id="c-name" maxlength="8" value="${esc(n)}" placeholder="例如：襯衫"></label>
+  <label class="f">屬於哪個大分類<select id="c-place">${Object.entries(PLACES).map(([v,t])=>`<option value="${v}" ${v===(c?.s||'top')?'selected':''}>${t}</option>`).join('')}</select></label>
+  ${c&&k&&cats.length>1?`<label class="f">刪除時，把裡面的 ${k} 件衣服移到<select id="c-to">${opts('',n)}</select></label>`:''}</div>`,
+  `<button class="ghost" data-a="cats">返回</button>${c&&cats.length>1?`<button class="ghost" data-a="catdel" data-v="${esc(n)}">${k?'移走並刪除':'刪除'}</button>`:''}<button class="main" data-a="catsave" data-v="${esc(n)}">儲存</button>`)}
+async function saveCats(next,from,to){ // from→to：改名或刪除時一起更新衣服
+  const ch=from&&to&&from!==to?S.items.filter(i=>i.cat===from).map(i=>({...i,cat:to})):[];
+  if(!await write(t=>{t.objectStore('meta').put(next,'cats');ch.forEach(i=>t.objectStore('items').put(i))})&&idb)return false;
+  cats=next;ch.forEach(n=>Object.assign(item(n.id),n));if(U.cat===from)U.cat=to||'全部';render();return true}
+
 /* ---------- 備份 ---------- */
 async function backup(){
-  const name=`衣櫥備份-${ymd(new Date())}.json`,txt=JSON.stringify({app:'my-wardrobe',v:1,items:S.items,outfits:S.outfits,plan:S.plan});
+  const name=`衣櫥備份-${ymd(new Date())}.json`,txt=JSON.stringify({app:'my-wardrobe',v:1,items:S.items,outfits:S.outfits,plan:S.plan,cats});
   try{
     if(window.claude?.use){const d=await claude.use('downloads');if(!d)return toast('這裡不能下載，正式網址上可以');await d.save({filename:name,data:txt});return toast('備份已匯出')}
     const f=new File([txt],name,{type:'application/json'});
@@ -329,19 +358,29 @@ async function backup(){
 $('#bak').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const j=JSON.parse(await f.text());if(j.app!=='my-wardrobe'||!Array.isArray(j.items))throw 0;
-    const it=j.items.filter(i=>i&&typeof i.id==='string'&&CATS.includes(i.cat)&&/^data:image\//.test(i.img)).map(i=>({id:i.id,name:String(i.name||i.cat).slice(0,30),cat:i.cat,img:i.img,price:typeof i.price==='number'&&i.price>=0?i.price:null,approx:!!i.approx,demo:!!i.demo,t:+i.t||0}));
+    const it=j.items.filter(i=>i&&typeof i.id==='string'&&typeof i.cat==='string'&&i.cat.trim()&&/^data:image\//.test(i.img)).map(i=>({id:i.id,name:String(i.name||i.cat).slice(0,30),cat:i.cat.trim().slice(0,8),img:i.img,price:typeof i.price==='number'&&i.price>=0?i.price:null,approx:!!i.approx,demo:!!i.demo,t:+i.t||0}));
     const id=v=>typeof v==='string'?v:null,of=(j.outfits||[]).filter(o=>o&&typeof o.id==='string').map(o=>({id:o.id,outer:id(o.outer),top:id(o.top),bot:id(o.bot),shoe:id(o.shoe),demo:!!o.demo,t:+o.t||0}));
     const mg=(a,b)=>{const m=new Map(a.map(x=>[x.id,x]));b.forEach(x=>m.set(x.id,x));return[...m.values()]};
     const plan={...S.plan};for(const[k,v]of Object.entries(j.plan||{}))if(/^\d{4}-\d\d-\d\d$/.test(k)&&typeof v==='string')plan[k]=v;
-    const ok=await write(t=>{it.forEach(x=>t.objectStore('items').put(x));of.forEach(x=>t.objectStore('outfits').put(x));t.objectStore('meta').put(plan,'plan')});
-    if(!ok&&idb)return;S.items=mg(S.items,it);S.outfits=mg(S.outfits,of);S.plan=plan;dlg.close();render();toast(`匯入 ${it.length} 件衣服、${of.length} 套穿搭`)
+    const known=[...(Array.isArray(j.cats)?j.cats:[]).filter(c=>c&&typeof c.n==='string'&&c.n.trim()&&PLACES[c.s]).map(c=>({n:c.n.trim().slice(0,8),s:c.s})),...DEFAULT_CATS];
+    // 衣櫥本來是空的就沿用備份的分類；否則只補上缺少的分類
+    const nc=!S.items.length&&Array.isArray(j.cats)&&j.cats.length?[]:cats.map(c=>({...c})),addc=n=>{if(n!=='全部'&&!nc.some(c=>c.n===n))nc.push({...(known.find(c=>c.n===n)||{n,s:'none'})})};
+    if(Array.isArray(j.cats))known.slice(0,known.length-DEFAULT_CATS.length).forEach(c=>addc(c.n));it.forEach(i=>addc(i.cat));
+    const ok=await write(t=>{t.objectStore('meta').put(nc,'cats');it.forEach(x=>t.objectStore('items').put(x));of.forEach(x=>t.objectStore('outfits').put(x));t.objectStore('meta').put(plan,'plan')});
+    if(!ok&&idb)return;cats=nc;S.items=mg(S.items,it);S.outfits=mg(S.outfits,of);S.plan=plan;dlg.close();render();toast(`匯入 ${it.length} 件衣服、${of.length} 套穿搭`)
   }catch{toast('這不是衣櫥的備份檔')}
 };
 
 /* ---------- 操作 ---------- */
 const A={
   open(){const s=$('#scene');if(s.classList.contains('open'))return;s.classList.add('open');$('#hint').textContent='';setTimeout(()=>{s.classList.add('gone');$('#app').inert=false},matchMedia('(prefers-reduced-motion:reduce)').matches?250:1500)},
-  tab(v){U.tab=v;render();$('#view').scrollTop=0},cat(v){U.cat=v;const x=$('.chips').scrollLeft;render();$('.chips').scrollLeft=x},seg(v){U.seg=v;U.week=0;render()},wk(v){U.week+=+v;render()},
+  tab(v){U.tab=v;render();$('#view').scrollTop=0},group(v){U.group=v;U.cat='全部';render()},cat(v){U.cat=v;const x=$('.chips').scrollLeft;render();$('.chips').scrollLeft=x},seg(v){U.seg=v;U.week=0;render()},wk(v){U.week+=+v;render()},
+  cats(){catList()},catedit(v){catForm(v)},
+  async catmove(v,b){const l=cats.slice(),i=+v,k=i+ +b.dataset.d;if(!l[k])return;[l[i],l[k]]=[l[k],l[i]];if(await saveCats(l))catList()},
+  async catsave(v){const n=$('#c-name').value.trim(),s=$('#c-place').value;if(!n)return toast('請填分類名稱');if(n==='全部'||(n!==v&&names().includes(n)))return toast('已經有這個名稱了');
+    if(await saveCats(v?cats.map(c=>c.n===v?{n,s}:c):[...cats,{n,s}],v,n)){catList();toast('已儲存')}},
+  async catdel(v){const old=cats,to=$('#c-to')?.value;if(!await saveCats(cats.filter(c=>c.n!==v),v,to))return;catList();
+    to?toast(`已刪除，衣服移到「${to}」`):toast('已刪除',async()=>{await saveCats(old);if(dlg.open&&$('.cr'))catList()})},
   tipoff(){tipOff=true;render()},close(){dlg.close()},newitem(){itemForm()},edit(v){itemForm(item(v))},photo(){$('#photo').click()},
   async saveitem(){
     const cat=$('#f-cat').value;if(!E.img)return toast('請先選照片');if(!cat)return toast('請選分類');
@@ -357,7 +396,7 @@ const A={
   day(v){choose(v)},setday(v,b){S.plan[b.dataset.d]=v;meta('plan',S.plan);dlg.close();render()},unday(v){delete S.plan[v];meta('plan',S.plan);dlg.close();render()},
   price(v){const i=item(v);show('價格',`<div class="db"><p>${esc(i.name)}</p><label class="f">價格（不知道就留空）<input id="p-price" inputmode="numeric" placeholder="NT$" value="${i.price??''}"></label><label class="ck"><input type="checkbox" id="p-approx" ${i.approx?'checked':''}>這是約價，不是實付價</label></div>`,`<button class="main" data-a="saveprice" data-v="${esc(v)}">儲存</button>`)},
   async saveprice(v){const i=item(v),o={...i,price:num($('#p-price').value)};o.approx=o.price!=null&&$('#p-approx').checked;if(!await put('items',o)&&idb)return;Object.assign(i,o);dlg.close();render()},
-  settings(){show('設定與備份',`<div class="db stack"><p class="note">${idb?'資料存在這台裝置的瀏覽器裡。換手機或清除瀏覽器資料前，請先匯出備份，可以存到 Google 雲端硬碟。':'這個瀏覽器目前不能儲存資料，關掉頁面後會消失。請先匯出備份。'}</p><button class="main" data-a="backup">匯出備份</button><button class="ghost" data-a="restore">從備份匯入</button><button class="ghost" data-a="shut" style="margin-top:10px">關上衣櫥門</button></div>`)},
+  settings(){show('設定與備份',`<div class="db stack"><p class="note">${idb?'資料存在這台裝置的瀏覽器裡。換手機或清除瀏覽器資料前，請先匯出備份，可以存到 Google 雲端硬碟。':'這個瀏覽器目前不能儲存資料，關掉頁面後會消失。請先匯出備份。'}</p><button class="main" data-a="backup">匯出備份</button><button class="ghost" data-a="restore">從備份匯入</button><button class="ghost" data-a="cats">編輯分類</button><button class="ghost" data-a="shut" style="margin-top:10px">關上衣櫥門</button></div>`)},
   shut(){dlg.close();$('#app').inert=true;paintDoor();$('#hint').textContent='點一下衣櫥門打開';$('#scene').classList.remove('gone','open')},
   backup,restore(){$('#bak').click()},
   cleardemo(){const old=S,plan={};S={items:S.items.filter(i=>!i.demo),outfits:S.outfits.filter(i=>!i.demo),plan};for(const k in old.plan)if(fit(old.plan[k]))plan[k]=old.plan[k];
@@ -372,7 +411,8 @@ document.addEventListener('change',e=>{if(e.target.id==='tol'){E.tol=+e.target.v
   S=seed();paintDoor();render();
   try{
     idb=await openDB();const t=idb.transaction(['items','outfits','meta']),m=t.objectStore('meta');
-    const [i,o,p,sd]=await Promise.all([req(t.objectStore('items').getAll()),req(t.objectStore('outfits').getAll()),req(m.get('plan')),req(m.get('seeded'))]);
+    const [i,o,p,ct,sd]=await Promise.all([req(t.objectStore('items').getAll()),req(t.objectStore('outfits').getAll()),req(m.get('plan')),req(m.get('cats')),req(m.get('seeded'))]);
+    if(Array.isArray(ct)&&ct.length)cats=ct;
     if(sd)S={items:i.sort(order),outfits:o.sort(order),plan:p||{}};
     else await write(t=>{S.items.forEach(x=>t.objectStore('items').put(x));S.outfits.forEach(x=>t.objectStore('outfits').put(x));t.objectStore('meta').put(S.plan,'plan');t.objectStore('meta').put(true,'seeded')});
     navigator.storage?.persist?.().catch(()=>{});
