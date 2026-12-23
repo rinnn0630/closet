@@ -69,7 +69,7 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-family:var(--head);font-weight:var(--hw);line-
 <style>
 #app{max-width:660px;margin:0 auto}
 header{display:flex;align-items:center;gap:8px;padding:6px 12px;position:sticky;top:0;z-index:5;background:var(--bg)}
-header h2{flex:1;font-size:23px}
+header h2{flex:none;font-size:23px}#cnt{flex:1;font-size:15px;font-weight:500;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-top:4px}
 .ic{width:44px;height:44px;display:grid;place-items:center;border-radius:50%}
 .ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .ic.add{background:var(--ac);color:var(--on)}
@@ -115,7 +115,7 @@ main h3{font-size:19px;margin:22px 4px 8px}
 .row small{display:block;color:var(--mut);font-size:13px}
 </style>
 <div id="app" inert>
-  <header><h2 id="ttl"></h2>
+  <header><h2 id="ttl"></h2><span id="cnt" role="status"></span>
     <button class="ic" id="palette" data-a="findcolor" aria-label="用顏色找衣服"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.600 0 2-1 1.600-2.200-.5-1.500.4-2.800 2-2.800H18a3 3 0 0 0 3-3c0-5.500-4-10-9-10z"/><circle cx="7.500" cy="11" r=".8"/><circle cx="11" cy="7.300" r=".8"/><circle cx="15.800" cy="8.600" r=".8"/></svg></button>
     <button class="ic" data-a="settings" aria-label="設定與備份"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
     <button class="ic add" id="plus" aria-label="新增"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -250,6 +250,7 @@ function render(){
   for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-selected',b.dataset.v===U.tab);
   $('#ttl').textContent={closet:'衣櫥',fits:'穿搭',stats:'統計'}[U.tab];
   const p=$('#plus');p.hidden=U.tab==='stats';p.style.display=p.hidden?'none':'';$('#palette').style.display=U.tab==='closet'?'':'none';p.dataset.a=U.tab==='fits'?'newfit':'newitem';p.setAttribute('aria-label',U.tab==='fits'?'新增穿搭':'新增衣服');
+  $('#cnt').textContent='';
   $('#view').innerHTML={closet,fits,stats}[U.tab]();
 }
 let tipOff=false;
@@ -258,9 +259,10 @@ function closet(){
   if(!groups().includes(U.group))U.group='全部';
   const sub=U.group==='全部'?[]:inGroup(U.group);if(!sub.includes(U.cat))U.cat='全部';
   const l=S.items.filter(i=>U.group==='全部'||(U.cat==='全部'?sub.includes(i.cat):i.cat===U.cat)).filter(i=>U.color==null||(U.color===''?!colorsOf(i).length:colorsOf(i).includes(U.color)));
+  $('#cnt').textContent=`${U.cat!=='全部'?U.cat:U.group!=='全部'?U.group:'共'} ${l.length} 件`;
   return tip()+`<div class="seg">${['全部',...groups()].map(g=>`<button data-a="group" data-v="${g}" aria-pressed="${g===U.group}">${g}</button>`).join('')}</div>`+
   (sub.length>1?`<div class="chips">${['全部',...sub].map(c=>`<button data-a="cat" data-v="${esc(c)}" aria-pressed="${c===U.cat}">${esc(c)}</button>`).join('')}<button data-a="cats">編輯分類</button></div>`:'')+
-  (U.color!=null?`<div class="on"><span>${U.color?dot(U.color)+esc(U.color):'還沒填顏色'}，${l.length} 件</span><button data-a="color">清除顏色篩選</button></div>`:'')+
+  (U.color!=null?`<div class="on"><span>${U.color?dot(U.color)+esc(U.color):'還沒填顏色'}</span><button data-a="color">清除顏色篩選</button></div>`:'')+
   (l.length?`<div class="grid">${l.map(i=>`<button class="item" data-a="edit" data-v="${esc(i.id)}"><span class="ph"><img src="${esc(i.img)}" alt="" loading="lazy"></span><strong>${esc(i.name)}</strong><small>${esc(i.cat)}</small></button>`).join('')}</div>`
   :`<div class="empty"><p>${U.color!=null?'找不到這個顏色的衣服':U.group==='全部'?'衣櫥還是空的':'這個分類還沒有衣服'}</p><button class="main" data-a="newitem">新增衣服</button></div>`)+demoLine();
 }
