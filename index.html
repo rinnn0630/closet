@@ -141,6 +141,7 @@ label.f{display:block;font-size:14px;color:var(--mut);margin-top:12px}
 .pick button{flex:none;width:76px;height:84px;background:var(--pic);border:2px solid transparent;border-radius:var(--r);padding:5px}
 .pick button[aria-pressed=true]{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
 .pick img{width:100%;height:100%;object-fit:contain}
+.lk{display:grid;place-items:center;text-decoration:none;color:var(--ink)}.lk.main{color:var(--on)}
 .cr{display:flex;align-items:center;border-bottom:1px solid var(--line)}.cr>button:first-child{flex:1;text-align:left;min-height:54px}.cr b,.cr small{display:block;font-weight:500}.cr small{font-size:13px;color:var(--mut)}.cr .ic:disabled{opacity:.25}
 .stack{display:flex;flex-direction:column;gap:8px}
 #prev{height:26vh;margin:0 16px;width:auto;flex:none}
@@ -149,7 +150,7 @@ label.f{display:block;font-size:14px;color:var(--mut);margin-top:12px}
 </style>
 <dialog id="dlg"></dialog>
 <div id="toast" role="status" hidden></div>
-<input type="file" id="photo" accept="image/*" hidden><input type="file" id="bak" accept=".json,application/json" hidden>
+<input type="file" id="photo" accept="image/*" hidden><input type="file" id="bak" hidden>
 
 <script>
 {
@@ -346,15 +347,20 @@ async function saveCats(next,from,to){ // from→to：改名或刪除時一起�
   cats=next;ch.forEach(n=>Object.assign(item(n.id),n));if(U.cat===from)U.cat=to||'全部';render();return true}
 
 /* ---------- 備份 ---------- */
-async function backup(){
-  const name=`衣櫥備份-${ymd(new Date())}.json`,txt=JSON.stringify({app:'my-wardrobe',v:1,items:S.items,outfits:S.outfits,plan:S.plan,cats});
-  try{
-    if(window.claude?.use){const d=await claude.use('downloads');if(!d)return toast('這裡不能下載，正式網址上可以');await d.save({filename:name,data:txt});return toast('備份已匯出')}
-    const f=new File([txt],name,{type:'application/json'});
-    if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]}))return await navigator.share({files:[f]});
-    const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3);toast('備份已匯出')
-  }catch(e){if(e?.name!=='AbortError')toast('沒有匯出，請再試一次')}
+// 用 .txt：Android Chrome 不允許分享 .json。內容仍是 JSON，匯入時兩種都收
+let B=null;
+function backup(){
+  const name=`衣櫥備份-${ymd(new Date())}.txt`,txt=JSON.stringify({app:'my-wardrobe',v:1,items:S.items,outfits:S.outfits,plan:S.plan,cats});
+  if(B)URL.revokeObjectURL(B.url);
+  const f=new File([txt],name,{type:'text/plain'});B={name,txt,f,url:URL.createObjectURL(f)};
+  let can=false;try{can=!PREVIEW&&!!navigator.canShare?.({files:[f]})}catch{}
+  const inapp=/Line\/|FBAN|FBAV|Instagram/i.test(navigator.userAgent),kb=f.size/1024;
+  show('匯出備份',`<div class="db stack"><p class="note">${S.items.length} 件衣服、${S.outfits.length} 套穿搭，檔案大小 ${kb<1024?Math.ceil(kb)+' KB':(kb/1024).toFixed(1)+' MB'}</p>
+  ${inapp?'<p><b>這個 App 裡的瀏覽器通常不能存檔。</b>請改用 Safari 或 Chrome 打開網址。注意：在這裡加的衣服不會跟過去。</p>':''}
+  ${PREVIEW?'<button class="main" data-a="bksave">下載備份檔</button>':`${can?'<button class="main" data-a="bkshare">分享或存到雲端硬碟</button>':''}<a class="${can?'ghost':'main'} lk" href="${B.url}" download="${name}">下載到手機</a>`}
+  <p class="note" id="bkmsg" role="status">${can?'第一個按鈕會打開分享選單，選「雲端硬碟」或「儲存到檔案」。沒有反應就改按「下載到手機」。':'下載後，可以再到 Google 雲端硬碟 App 上傳這個檔案。'}</p></div>`);
 }
+const bkmsg=t=>{const m=$('#bkmsg');if(m)m.textContent=t};
 $('#bak').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const j=JSON.parse(await f.text());if(j.app!=='my-wardrobe'||!Array.isArray(j.items))throw 0;
@@ -398,7 +404,10 @@ const A={
   async saveprice(v){const i=item(v),o={...i,price:num($('#p-price').value)};o.approx=o.price!=null&&$('#p-approx').checked;if(!await put('items',o)&&idb)return;Object.assign(i,o);dlg.close();render()},
   settings(){show('設定與備份',`<div class="db stack"><p class="note">${idb?'資料存在這台裝置的瀏覽器裡。換手機或清除瀏覽器資料前，請先匯出備份，可以存到 Google 雲端硬碟。':'這個瀏覽器目前不能儲存資料，關掉頁面後會消失。請先匯出備份。'}</p><button class="main" data-a="backup">匯出備份</button><button class="ghost" data-a="restore">從備份匯入</button><button class="ghost" data-a="cats">編輯分類</button><button class="ghost" data-a="shut" style="margin-top:10px">關上衣櫥門</button></div>`)},
   shut(){dlg.close();$('#app').inert=true;paintDoor();$('#hint').textContent='點一下衣櫥門打開';$('#scene').classList.remove('gone','open')},
-  backup,restore(){$('#bak').click()},
+  backup,
+  async bkshare(){try{await navigator.share({files:[B.f]});bkmsg('已交給你選的 App。請到那裡確認檔案有存好。')}catch(e){if(e?.name!=='AbortError')bkmsg(`這支手機不能用分享（${e?.name||'未知錯誤'}），請改按「下載到手機」。`)}},
+  async bksave(){bkmsg('正在準備檔案…');try{const d=await claude.use('downloads');if(!d)return bkmsg('預覽版在這裡不能下載，請在正式網址匯出。');await d.save({filename:B.name,data:B.txt});bkmsg('已匯出')}catch(e){bkmsg(`沒有匯出（${e?.code||e?.name||'未知錯誤'}），請再試一次，或在正式網址匯出。`)}},
+  restore(){$('#bak').click()},
   cleardemo(){const old=S,plan={};S={items:S.items.filter(i=>!i.demo),outfits:S.outfits.filter(i=>!i.demo),plan};for(const k in old.plan)if(fit(old.plan[k]))plan[k]=old.plan[k];
     const io=old.items.filter(i=>i.demo),oo=old.outfits.filter(i=>i.demo);write(t=>{io.forEach(i=>t.objectStore('items').delete(i.id));oo.forEach(i=>t.objectStore('outfits').delete(i.id));t.objectStore('meta').put(plan,'plan')});render();
     toast('示範資料已清除',()=>{S.items.push(...io);S.outfits.push(...oo);S.plan={...old.plan,...S.plan};write(t=>{io.forEach(i=>t.objectStore('items').put(i));oo.forEach(i=>t.objectStore('outfits').put(i));t.objectStore('meta').put(S.plan,'plan')});render()})}
